@@ -584,10 +584,15 @@ def clusters(trades: list[dict], window: int = CLUSTER_DAYS) -> list[dict]:
 
 
 def infer_calls(session: Session) -> list[Recommendation]:
-    """Store new suggested calls from the books (opening positions excluded: their date is the import day)."""
+    """Store new suggested calls from the books (opening positions excluded: their date is the import day).
+    Your own accounts are left out: a call is advice you gave, and your own trades are not advice."""
+    from .models import Portfolio
+
+    own = {p.id for p in session.exec(select(Portfolio)).all() if (p.kind or "advisory") == "own"}
     trades = [{"symbol": t.ticker.upper(), "action": t.type.value if hasattr(t.type, "value") else t.type, "date": t.date,
                "portfolio_id": t.portfolio_id, "price": t.price}
-              for t in session.exec(select(Transaction).where(Transaction.type.in_([TxType.BUY, TxType.SELL]))).all() if not is_opening(t)]
+              for t in session.exec(select(Transaction).where(Transaction.type.in_([TxType.BUY, TxType.SELL]))).all()
+              if not is_opening(t) and t.portfolio_id not in own]
     existing = session.exec(select(Recommendation)).all()
     made = []
     for c in clusters(trades):

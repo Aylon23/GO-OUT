@@ -16,3 +16,4 @@ inbox/*
 !inbox/README.md
 .env
 backups/
+data/private/

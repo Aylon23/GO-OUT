@@ -25,7 +25,8 @@ def list_portfolios(session: Session) -> list[Portfolio]:
 
 
 def portfolio_dict(p: Portfolio, n_tx: int = 0) -> dict:
-    return {"id": p.id, "name": p.name, "note": p.note, "aliases": p.aliases or "", "transactions": n_tx}
+    return {"id": p.id, "name": p.name, "note": p.note, "aliases": p.aliases or "", "transactions": n_tx,
+            "kind": p.kind or "advisory", "broker": p.broker or "", "account": p.account or ""}
 
 
 def delete_portfolio(session: Session, pid: int) -> None:

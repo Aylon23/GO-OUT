@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
@@ -365,6 +366,20 @@ class PortfolioIn(BaseModel):
     name: str
     note: str = ""
     aliases: str = ""
+    kind: str | None = None  # advisory | own; None keeps what it is
+    broker: str | None = None
+    account: str | None = None
+
+
+def _apply_account(p: Portfolio, body: PortfolioIn) -> None:
+    if body.kind is not None:
+        if body.kind not in ("advisory", "own"):
+            _bad("Kind must be advisory or own.")
+        p.kind = body.kind
+    if body.broker is not None:
+        p.broker = body.broker.strip()[:60]
+    if body.account is not None:
+        p.account = body.account.strip()[:40]
 
 
 def _clean_name(name: str) -> str:
@@ -394,6 +409,7 @@ def create_portfolio(body: PortfolioIn, session: Session = Depends(get_session))
 
     name = _clean_name(body.name)
     p = Portfolio(name=name, note=body.note.strip(), aliases=_clean_aliases(body.aliases) or ", ".join(auto_aliases(name)))
+    _apply_account(p, body)
     session.add(p)
     session.commit()
     session.refresh(p)
@@ -406,6 +422,7 @@ def update_portfolio(pid: int, body: PortfolioIn, session: Session = Depends(get
     if not p:
         _bad("Portfolio not found.", 404)
     p.name, p.note, p.aliases = _clean_name(body.name), body.note.strip(), _clean_aliases(body.aliases)
+    _apply_account(p, body)
     session.add(p)
     session.commit()
     return pf.portfolio_dict(p)
@@ -1873,3 +1890,101 @@ def market_week_make(force: bool = False, session: Session = Depends(get_session
     from .. import market_week
 
     return {"summary": market_week.payload(market_week.make(session, _last_saturday(), force=force))}
+
+
+# ---------------------------------------------------------------- margin loan, account snapshots, leverage
+
+class MarginIn(BaseModel):
+    lender: str = ""
+    currency: str = "USD"
+    benchmark: str = "EFFR"
+    benchmark_rate_pct: float
+    spread_pct: float
+    late_spread_pct: float = 0.0
+    start: dt.date | None = None
+    end: dt.date | None = None
+    repay_by: dt.date | None = None
+    charged: str = "monthly, added to the negative cash balance"
+    fees_note: str = ""
+    interest_log: list[dict] = []
+
+
+class SnapshotIn(BaseModel):
+    date: dt.date
+    currency: str = "USD"
+    net_liquidation: float | None = None
+    market_value: float | None = None
+    cash: float | None = None
+    cash_ils: float | None = None
+    excess_liquidity: float | None = None
+    maint_margin: float | None = None
+    buying_power: float | None = None
+    unrealized: float | None = None
+    holdings: list[dict] = []
+    source: str = ""
+    flows_known: bool = False
+    note: str = ""
+
+
+@router.get("/portfolios/{pid}/leverage")
+def leverage_get(pid: int, session: Session = Depends(get_session)):
+    from .. import leverage
+
+    if not session.get(Portfolio, pid):
+        _bad("Portfolio not found.", 404)
+    return {**leverage.payload(session, pid), "snapshots": leverage.snapshots(session, pid)}
+
+
+@router.put("/portfolios/{pid}/margin")
+def margin_put(pid: int, body: MarginIn, session: Session = Depends(get_session)):
+    from .. import audit, leverage
+    from ..models import MarginLoan
+
+    if not session.get(Portfolio, pid):
+        _bad("Portfolio not found.", 404)
+    if body.currency not in ("USD", "ILS"):
+        _bad("Currency must be USD or ILS.")
+    row = session.get(MarginLoan, pid)
+    before = row.model_dump(mode="json") if row else None
+    row = row or MarginLoan(portfolio_id=pid)
+    for k, v in body.model_dump().items():
+        setattr(row, k, json.dumps(v, default=str) if k == "interest_log" else v)
+    row.updated_at = dt.datetime.now(dt.timezone.utc)
+    session.add(row)
+    session.commit()
+    audit.record(session, "margin", f"Margin loan terms saved for portfolio {pid}", body.model_dump(mode="json"),
+                 {"kind": "margin", "portfolio_id": pid, "before": before})
+    return leverage.payload(session, pid)
+
+
+@router.post("/portfolios/{pid}/snapshots")
+def snapshot_add(pid: int, body: SnapshotIn, session: Session = Depends(get_session)):
+    from .. import audit, leverage
+    from ..models import AccountSnapshot
+
+    if not session.get(Portfolio, pid):
+        _bad("Portfolio not found.", 404)
+    if body.currency not in ("USD", "ILS"):
+        _bad("Currency must be USD or ILS.")
+    row = AccountSnapshot(portfolio_id=pid, **{**body.model_dump(), "holdings": json.dumps(body.holdings, ensure_ascii=False)})
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    audit.record(session, "snapshot", f"Account snapshot of {body.date.isoformat()} added to portfolio {pid}", body.model_dump(mode="json"),
+                 {"kind": "snapshot", "id": row.id})
+    return {"id": row.id, "snapshots": leverage.snapshots(session, pid)}
+
+
+@router.delete("/portfolios/{pid}/snapshots/{sid}")
+def snapshot_delete(pid: int, sid: int, session: Session = Depends(get_session)):
+    from .. import audit, leverage
+    from ..models import AccountSnapshot
+
+    row = session.get(AccountSnapshot, sid)
+    if not row or row.portfolio_id != pid:
+        _bad("Snapshot not found.", 404)
+    data = row.model_dump(mode="json")
+    session.delete(row)
+    session.commit()
+    audit.record(session, "snapshot", f"Account snapshot of {data['date']} removed from portfolio {pid}", data, {"kind": "snapshot_restore", "row": data})
+    return {"snapshots": leverage.snapshots(session, pid)}

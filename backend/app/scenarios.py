@@ -355,10 +355,10 @@ def parse(session: Session, text: str, use_ai: bool = True) -> dict:
                 mv = float(np.median(moves))
                 if abs(mv) < 0.002:
                     continue  # this factor didn't move in these events; let the model decide
-                text = f"Median of {len(moves)} past event{'s' if len(moves) != 1 else ''} used"
+                why = f"Median of {len(moves)} past event{'s' if len(moves) != 1 else ''} used"  # not `text`: that is the user's sentence
                 if len(moves) < len(evs):
-                    text += f" ({len(evs) - len(moves)} had no prices for it)"
-                sh = _shock(u, sym, "factor", mv, "events", text)
+                    why += f" ({len(evs) - len(moves)} had no prices for it)"
+                sh = _shock(u, sym, "factor", mv, "events", why)
                 sh["split"] = any(m > 0.002 for m in moves) and any(m < -0.002 for m in moves)
                 sh["event_moves"] = [{"id": ev["id"], "move": m} for ev in evs if (m := event_move(u, sym, ev)) is not None]
                 shocks.append(sh)

@@ -32,6 +32,9 @@ class Portfolio(SQLModel, table=True):
     name: str
     note: str = ""
     aliases: str = ""  # other names for the command box and the bot, comma separated ("קרן, keren")
+    kind: str = "advisory"  # advisory (a family member you advise) | own (your own account: never feeds inferred calls)
+    broker: str = ""
+    account: str = ""  # broker account number, shown only to you
     created_at: dt.datetime = Field(default_factory=lambda: dt.datetime.now(dt.timezone.utc))
 
 
@@ -598,4 +601,45 @@ class MarketWeek(SQLModel, table=True):
     dropped: str = "[]"  # JSON: sentences removed because they quoted a number the app could not confirm
     model: str = ""
     cost: float = 0.0
+    note: str = ""
+
+
+class MarginLoan(SQLModel, table=True):
+    """A broker margin loan on one portfolio: its terms, so the app can show what leverage costs."""
+
+    portfolio_id: int = Field(primary_key=True)
+    lender: str = ""
+    currency: str = "USD"
+    benchmark: str = "EFFR"
+    benchmark_rate_pct: float = 0.0  # the benchmark's current level, entered by you
+    spread_pct: float = 0.0  # annual rate = benchmark + spread
+    late_spread_pct: float = 0.0
+    start: Optional[dt.date] = None
+    end: Optional[dt.date] = None
+    repay_by: Optional[dt.date] = None
+    charged: str = "monthly, added to the negative cash balance"
+    fees_note: str = ""
+    interest_log: str = "[]"  # JSON: [{date, amount, currency, note}] interest the broker actually charged
+    updated_at: dt.datetime = Field(default_factory=lambda: dt.datetime.now(dt.timezone.utc))
+
+
+class AccountSnapshot(SQLModel, table=True):
+    """What the broker reported for the whole account on one day. A record, not a return: money moved in or
+    out between snapshots is often unknown, so no time-weighted return is computed from these."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    portfolio_id: int = Field(index=True)
+    date: dt.date = Field(index=True)
+    currency: str = "USD"  # the currency of the amounts below
+    net_liquidation: Optional[float] = None
+    market_value: Optional[float] = None
+    cash: Optional[float] = None  # in `currency`; negative = a loan
+    cash_ils: Optional[float] = None  # a separate shekel balance at the broker, in ILS
+    excess_liquidity: Optional[float] = None
+    maint_margin: Optional[float] = None
+    buying_power: Optional[float] = None
+    unrealized: Optional[float] = None
+    holdings: str = "[]"  # JSON: [{symbol, quantity, avg_price?, last?, cost?, value?, currency}]
+    source: str = ""
+    flows_known: bool = False  # deposits/withdrawals between this and the previous snapshot are entered
     note: str = ""

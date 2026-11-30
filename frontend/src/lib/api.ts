@@ -503,6 +503,18 @@ export interface RangeParams { range: string; start?: string; end?: string }
 
 export interface MarketWeekFact { symbol: string; name: string; what: string; kind: string; level: number; change_pct?: number | null; change_pts?: number | null }
 export interface MarketWeek { week_end: string; status: string; note: string; facts: MarketWeekFact[]; text: { headline?: string; what_happened?: string; drivers?: { title: string; text: string }[]; next_week?: string; sources?: string[] }; dropped: string[]; cost: number; model: string; created_at: string }
+export interface LeverageFigures { market_value: number; loan: number; equity: number; leverage: number | null; rate_pct: number | null;
+  annual_interest?: number; monthly_interest?: number; breakeven_return_pct?: number | null; maint_ratio?: number; maint_margin?: number;
+  excess_liquidity?: number; margin_call_drop_pct?: number | null; cash_as_of?: string }
+export interface AccountSnapshot { id: number; date: string; currency: string; net_liquidation: number | null; market_value: number | null;
+  cash: number | null; cash_ils: number | null; excess_liquidity: number | null; maint_margin: number | null; source: string; flows_known: boolean; note: string }
+export interface Leverage { portfolio_id: number; kind: string; broker: string; account: string; configured: boolean; currency?: string;
+  price_date?: string | null; missing_prices?: string[]; now?: LeverageFigures | null;
+  snapshot?: { date: string; net_liquidation: number | null; market_value: number | null; cash: number; cash_derived: boolean; source: string; metrics?: LeverageFigures } | null;
+  loan_terms?: { lender: string; benchmark: string; benchmark_rate_pct: number; spread_pct: number; rate_pct: number; late_rate_pct: number;
+    start: string | null; end: string | null; repay_by: string | null; charged: string; fees_note: string;
+    interest_log: { date: string; amount: number; currency: string; note: string }[] } | null;
+  snapshots: AccountSnapshot[] }
 export const api = {
   search: (q: string, signal?: AbortSignal) => request<SearchResponse>("GET", `/api/search?${qs({ q })}`, undefined, signal),
   recent: () => request<SymbolItem[]>("GET", "/api/symbols/recent"),
@@ -628,6 +640,7 @@ export const api = {
   scenarioJournal: () => request<JournalPanel>("GET", "/api/scenario-journal"),
   marketWeek: () => request<{ summary: MarketWeek | null; last_week_end: string }>("GET", "/api/market-week"),
   marketWeekMake: (force = false) => request<{ summary: MarketWeek }>("POST", `/api/market-week?force=${force}`),
+  leverage: (pid: number) => request<Leverage>("GET", `/api/portfolios/${pid}/leverage`),
   reportsList: () => request<{ id: number; kind: string; portfolio_id: number | null; name: string; period_start: string; period_end: string; lang: string; created_at: string; sent_at: string | null }[]>("GET", "/api/reports/list"),
   reportsGenerate: (kind: "weekly" | "monthly", send: boolean) => request<{ made: number; period_start: string; period_end: string; send_errors: string[] }>("POST", "/api/reports/generate", { kind, send }),
   reportSend: (id: number) => request<{ ok: boolean }>("POST", `/api/reports/${id}/send`),

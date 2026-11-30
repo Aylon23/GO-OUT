@@ -1,5 +1,6 @@
 import { FileText, UploadSimple } from "@phosphor-icons/react";
 import { BackupWarning } from "../components/Backups";
+import { LeveragePanel } from "../components/LeveragePanel";
 import { ReportPanel } from "../components/ReportPanel";
 import { TodayPanel } from "../components/TodayPanel";
 import clsx from "clsx";
@@ -186,6 +187,7 @@ export default function Dashboard() {
           <PortfolioChart series={p.series} base={p.base} animateKey={key} rangeControl={<RangeSelector trackingSince={p.range.tracking_since} />} />
         </section>
         <ShadowRows p={p} />
+        {portfolio && <LeveragePanel pid={portfolio.id} />}
       </div>
       {report && <ReportPanel all={false} title={`Report: ${portfolio?.name ?? ""}`} onClose={() => setReport(false)} />}
     </Page>
