@@ -88,7 +88,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (list.length && !list.some((p) => p.id === readPortfolio())) setPortfolio(list[0].id);
     return list;
   }, [setPortfolio]);
-  useEffect(() => { reloadPortfolios().catch(() => {}); }, [reloadPortfolios]);
+  useEffect(() => {
+    // the server can still be starting when the page opens (first run, slow machine): keep trying for a minute
+    let stop = false;
+    const tryLoad = (left: number) => {
+      reloadPortfolios().catch(() => { if (!stop && left > 0) setTimeout(() => tryLoad(left - 1), 2000); });
+    };
+    tryLoad(30);
+    return () => { stop = true; };
+  }, [reloadPortfolios]);
 
   useEffect(() => {
     const h = () => setRoute(readRoute());
