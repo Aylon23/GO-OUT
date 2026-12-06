@@ -172,6 +172,7 @@ def overview_payload(session: Session, code: str = "1Y") -> dict:
             "realized": _f(realized_summary(ctx)["total"]),
             "cost_gain": _f(cost["gain"]),
             "cost_gain_pct": _f(cost["gain_pct"]),
+            "cost_total_gain": _f(cost["total_gain"]), "cost_total_gain_pct": _f(cost["total_gain_pct"]),
             "today_pct": _f(day_change(ctx)["pct"]),
             "today_change": _f(day_change(ctx)["total"]),
             "tracking_since": first_trade.isoformat(),

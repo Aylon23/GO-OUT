@@ -63,7 +63,7 @@ function SecondaryLine({ p }: { p: Portfolio }) {
   const b = p.base;
   const items: React.ReactNode[] = [
     <span key="v">Value <span className="num font-medium text-text">{money(s.value, b, { decimals: 0 })}</span></span>,
-    <span key="g" className="inline-flex items-center gap-1"><InfoTip text="Open positions: (price now minus average cost) x shares, in each stock's currency, converted at today's rate. Same number on every screen.">Gain vs cost</InfoTip> <Signed value={s.cost_gain} className="font-medium">{money(s.cost_gain, b, { signed: true, decimals: 0 })} ({pct(s.cost_gain_pct, 1)})</Signed></span>,
+    <span key="g" className="inline-flex items-center gap-1"><InfoTip text="Everything bought: open positions (price now minus average cost) plus sales already made, over what it all cost. A loss taken on a sale stays in. Same number on every screen.">Gain vs cost</InfoTip> <Signed value={s.cost_total_gain ?? s.cost_gain} className="font-medium">{money(s.cost_total_gain ?? s.cost_gain, b, { signed: true, decimals: 0 })} ({pct(s.cost_total_gain_pct ?? s.cost_gain_pct, 1)})</Signed></span>,
     ...(s.realized && Math.abs(s.realized) >= 0.5 ? [<span key="r" className="inline-flex items-center gap-1"><InfoTip text="Profit or loss already taken on shares you sold, including realized lines imported from your spreadsheet.">Realized</InfoTip> <Signed value={s.realized} className="font-medium">{money(s.realized, b, { signed: true, decimals: 0 })}</Signed></span>] : []),
     <span key="t">{s.today_word} <Signed value={s.today_change} className="font-medium">{money(s.today_change, b, { signed: true, decimals: 0 })} ({pct(s.today_pct)})</Signed></span>,
     <span key="x" className="inline-flex items-center gap-1">

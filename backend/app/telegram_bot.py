@@ -242,7 +242,7 @@ class Bot:
             for r in o["rows"]:
                 if r["empty"]:
                     continue
-                lines.append(f"• {r['name']}: {_money(r['value'], o['base'])} · מול עלות \u2066{(r['cost_gain_pct'] or 0) * 100:+.1f}%\u2069")
+                lines.append(f"• {r['name']}: {_money(r['value'], o['base'])} · מול עלות \u2066{(r.get('cost_total_gain_pct') if r.get('cost_total_gain_pct') is not None else (r['cost_gain_pct'] or 0)) * 100:+.1f}%\u2069")
             self.send(chat, "\n".join(lines) or "אין עדיין תיקים עם אחזקות.")
             return
         if cmd == "/ask" or not is_trade(text):

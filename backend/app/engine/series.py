@@ -311,6 +311,7 @@ def holding_lots(txs: list[TxLike], ticker: str, splits: list[tuple[dt.date, flo
     cost_native = 0.0
     cost_base = 0.0
     realized_base = 0.0
+    sold_cost_base = 0.0  # what the sold shares had cost: the realized gain's own base
     for t in sorted(txs, key=lambda x: (x.date, TYPE_ORDER[_type(x.type)])):
         if t.ticker.upper() != ticker or _type(t.type) not in ("BUY", "SELL"):
             continue
@@ -326,6 +327,7 @@ def holding_lots(txs: list[TxLike], ticker: str, splits: list[tuple[dt.date, flo
             frac = min(q / qty, 1.0)
             proceeds = convert(t.quantity * t.price - t.fees, t.currency, base, rate)
             realized_base += proceeds - cost_base * frac
+            sold_cost_base += cost_base * frac
             cost_native *= 1 - frac
             cost_base *= 1 - frac
             qty -= q
@@ -336,4 +338,5 @@ def holding_lots(txs: list[TxLike], ticker: str, splits: list[tuple[dt.date, flo
         "avg_cost": cost_native / qty if qty > 0 else 0.0,
         "cost_base": cost_base,
         "realized_base": realized_base,
+        "sold_cost_base": sold_cost_base,
     }

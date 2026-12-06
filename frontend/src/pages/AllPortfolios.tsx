@@ -163,7 +163,7 @@ function PortfolioTable({ d, onOpen }: { d: Overview; code: string; onOpen: (r: 
     switch (k) {
       case "name": return r.name;
       case "value": return r.value ?? null;
-      case "gain": return r.cost_gain_amt ?? null;
+      case "gain": return r.cost_total_gain ?? r.cost_gain_amt ?? null;
       case "vs": return early(r) ? null : r.since_vs_spy ?? null;
       case "today": return r.today_change ?? null;
       case "activity": return r.last_activity ?? null;
@@ -200,7 +200,7 @@ function PortfolioTable({ d, onOpen }: { d: Overview; code: string; onOpen: (r: 
           <Th k="name">Person</Th>
           <th scope="col" className="sticky top-14 z-10 hidden border-b border-line bg-bg py-2 pl-3 text-left text-xs font-medium text-muted lg:table-cell">Since tracking</th>
           <Th k="value" right>Value</Th>
-          <Th k="gain" right tip="Market value of open positions minus what they cost (your average price).">Gain since bought</Th>
+          <Th k="gain" right tip="Profit or loss on everything bought: open positions (price now minus average cost) plus sales already made, over what it all cost. A loss taken on a sale stays in.">Gain since bought</Th>
           <Th k="vs" right tip={`Return since tracking began minus the S&P 500 (SPY, dividends included) over exactly the same days. Shown after ${min} trading days.`}><span className="block leading-4">vs S&P 500<span className="block font-normal text-faint">since start</span></span></Th>
           <Th k="today" right><DayWord /></Th>
           <Th k="activity" right className="hidden lg:table-cell">Last activity</Th>
@@ -218,8 +218,8 @@ function PortfolioTable({ d, onOpen }: { d: Overview; code: string; onOpen: (r: 
               <td className="hidden border-b border-line py-3 pl-3 lg:table-cell"><Spark values={r.spark ?? []} /></td>
               <td className="num border-b border-line py-3 pl-3 text-right font-medium">{money(r.value, d.base, { decimals: 0 })}</td>
               <td className="num border-b border-line py-3 pl-3 text-right"><span className="leading-5">
-                <Signed value={r.cost_gain_amt} className="block">{money(r.cost_gain_amt, d.base, { signed: true, decimals: 0 })}</Signed>
-                <Signed value={r.cost_gain_pct} className="block text-xs">{pct(r.cost_gain_pct, 1)}</Signed></span></td>
+                <Signed value={r.cost_total_gain} className="block">{money(r.cost_total_gain, d.base, { signed: true, decimals: 0 })}</Signed>
+                <Signed value={r.cost_total_gain_pct} className="block text-xs">{pct(r.cost_total_gain_pct, 1)}</Signed></span></td>
               <td className="num border-b border-line py-3 pl-3 text-right">{vsCell(r)}</td>
               <td className="num border-b border-line py-3 pl-3 text-right"><span className="leading-5">
                 <Signed value={r.today_change} className="block">{money(r.today_change, d.base, { signed: true, decimals: 0 })}</Signed>
@@ -240,7 +240,7 @@ function PortfolioTable({ d, onOpen }: { d: Overview; code: string; onOpen: (r: 
               <span className="ml-auto"><Spark values={r.spark ?? []} /></span>
               <span className="num font-medium">{money(r.value, d.base, { decimals: 0 })}</span>
             </span>
-            <Kv k="Gain since bought" v={<Signed value={r.cost_gain_amt}>{money(r.cost_gain_amt, d.base, { signed: true, decimals: 0 })} ({pct(r.cost_gain_pct, 1)})</Signed>} />
+            <Kv k="Gain since bought" v={<Signed value={r.cost_total_gain}>{money(r.cost_total_gain, d.base, { signed: true, decimals: 0 })} ({pct(r.cost_total_gain_pct, 1)})</Signed>} />
             <Kv k="vs S&P 500 since start" v={early(r) ? <span className="text-faint">Too early, {r.trading_days ?? 0} of {min} days</span> : <Signed value={r.since_vs_spy}>{pp(r.since_vs_spy, 1)}</Signed>} />
             <Kv k={<DayWord />} v={<Signed value={r.today_change}>{money(r.today_change, d.base, { signed: true, decimals: 0 })} ({pct(r.today_pct, 2)})</Signed>} />
             <Kv k="Last activity" v={r.last_activity ? dateLong(r.last_activity) : "–"} />

@@ -326,7 +326,14 @@ def cost_summary(ctx: Context) -> dict:
         value += float(ctx.series.holding_value[t].iloc[-1])
         cost += g["cost_base_today"]
         gain += g["gain_base"]
-    return {"positions_value": value, "cost": cost, "gain": gain, "gain_pct": gain / cost if cost > 0 else None}
+    # with what was sold: a loss taken on a sale must not lift the percentage by leaving the sum
+    sold_cost = sum(holding_lots(ctx.txs, t, ctx.market[t].splits, ctx.fx, ctx.base)["sold_cost_base"]
+                    for t in ctx.series.holding_value.columns)
+    realized = realized_summary(ctx)["total"]
+    total_cost = cost + sold_cost
+    return {"positions_value": value, "cost": cost, "gain": gain, "gain_pct": gain / cost if cost > 0 else None,
+            "realized": realized, "sold_cost": sold_cost, "total_gain": gain + realized,
+            "total_gain_pct": (gain + realized) / total_cost if total_cost > 0 else None}
 
 
 def realized_summary(ctx: Context) -> dict:
@@ -404,6 +411,7 @@ def portfolio_payload(session: Session, code: str = "1Y", start: str | None = No
         "summary": {
             "cost_gain": _f(cost["gain"]),
             "cost_gain_pct": _f(cost["gain_pct"]),
+            "cost_total_gain": _f(cost["total_gain"]), "cost_total_gain_pct": _f(cost["total_gain_pct"]),
             "has_cost_basis": has_cost_basis,
             "realized": _f(realized["total"]),
             "value": _f(actual_end),

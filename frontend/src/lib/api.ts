@@ -30,7 +30,7 @@ export interface Portfolio {
   warnings: string[];
   range: { code: string; start: string; end: string; first_date: string; tracking_since: string; short_history: boolean };
   summary: {
-    cost_gain: number; cost_gain_pct: number | null; has_cost_basis: boolean; realized: number | null;
+    cost_gain: number; cost_gain_pct: number | null; cost_total_gain?: number | null; cost_total_gain_pct?: number | null; has_cost_basis: boolean; realized: number | null;
     value: number; invested: number; total_gain: number; range_gain: number; today_change: number; today_pct: number | null; today_date: string | null;
     twr: number; xirr: number | null; benchmarks: { symbol: string; twr: number | null }[]; start_value: number;
     tracking_days: number; compare_ok: boolean; min_compare_days: number;
@@ -74,7 +74,7 @@ export interface Lookback {
   series: Series;
 }
 export interface OverviewRow {
-  id: number; name: string; note: string; empty: boolean; value?: number; cash?: number; cost_gain?: number; cost_gain_pct?: number | null; realized?: number | null;
+  id: number; name: string; note: string; empty: boolean; value?: number; cash?: number; cost_gain?: number; cost_gain_pct?: number | null; cost_total_gain?: number | null; cost_total_gain_pct?: number | null; realized?: number | null;
   today_pct?: number | null; today_change?: number | null; tracking_since?: string; holdings?: number;
   period_start?: string; short_history?: boolean; return?: number | null; bench?: Record<string, number | null>;
   since_return?: number | null; since_spy?: number | null; since_vs_spy?: number | null; trading_days?: number; spark?: (number | null)[];
