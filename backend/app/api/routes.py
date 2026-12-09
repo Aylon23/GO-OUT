@@ -276,12 +276,13 @@ class SettingsIn(BaseModel):
     inbox_dir: str | None = None
     memo_language: str | None = None
     market_summary: bool | None = None
+    compare_from: str | None = None  # "" = off: each portfolio from its own first trade
 
 
 def _settings_dict(s):
     key = (s.anthropic_key or "").strip()
     return {"base_currency": s.base_currency, "benchmarks": s.benchmark_list(), "risk_free": s.risk_free,
-            "theme": s.theme, "auto_dividends": s.auto_dividends, "allow_short_hedges": bool(s.allow_short_hedges), "inbox_dir": s.inbox_dir or "", "memo_language": s.memo_language or "he", "market_summary": bool(s.market_summary),
+            "theme": s.theme, "auto_dividends": s.auto_dividends, "allow_short_hedges": bool(s.allow_short_hedges), "inbox_dir": s.inbox_dir or "", "memo_language": s.memo_language or "he", "market_summary": bool(s.market_summary), "compare_from": s.compare_from or "",
             "anthropic_key_set": bool(key), "anthropic_key_hint": f"…{key[-4:]}" if len(key) > 8 else ""}
 
 
@@ -319,6 +320,14 @@ def put_settings(body: SettingsIn, session: Session = Depends(get_session)):
         s.memo_language = body.memo_language
     if body.market_summary is not None:
         s.market_summary = body.market_summary
+    if body.compare_from is not None:
+        v = body.compare_from.strip()
+        if v:
+            try:
+                dt.date.fromisoformat(v)
+            except ValueError:
+                _bad("Start date must be YYYY-MM-DD.")
+        s.compare_from = v
     if body.inbox_dir is not None:
         from pathlib import Path
 

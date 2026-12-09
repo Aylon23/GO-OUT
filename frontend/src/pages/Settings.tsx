@@ -57,6 +57,12 @@ export default function Settings() {
           </ul>
           <div className="max-w-[360px]"><SymbolSearch placeholder="Add a benchmark" exclude={settings.benchmarks} onSelect={(s) => save({ benchmarks: [...settings.benchmarks, s.symbol] })} /></div>
         </Item>
+        <Item title="Compare from" help="One start date for every chart and every 'since' figure, so all portfolios are measured over the same days. Empty: each portfolio starts on its own first trade.">
+          <div className="flex items-center gap-3">
+            <input type="date" aria-label="Compare from" className="field w-44" value={settings.compare_from ?? ""} onChange={(e) => save({ compare_from: e.target.value })} />
+            {settings.compare_from && <button type="button" className="btn-ghost" onClick={() => save({ compare_from: "" })}>Clear</button>}
+          </div>
+        </Item>
         <Item title="Risk-free rate" help="Used for the Sharpe ratio. Roughly what cash or short bonds pay.">
           <div className="relative w-28">
             <input aria-label="Risk-free rate" inputMode="decimal" className="field num pr-7 text-right" value={rfVal} onChange={(e) => setRf(e.target.value)}

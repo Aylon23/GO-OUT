@@ -225,7 +225,21 @@ class Context:
         # exactly the same days (from the close of the first trading day).
         first_trade = min(t.date for t in self.txs)
         b = max(b, base_index(cal, first_trade))
+        if code.upper() != "CUSTOM":  # every portfolio and chart starts on the same day, so they compare fairly
+            floor = compare_floor(self.session)
+            if floor:
+                b = max(b, base_index(cal, floor))
         return min(b, e), e
+
+
+def compare_floor(session: Session) -> dt.date | None:
+    """The one start date for every chart and "since" figure, set in Settings, so a portfolio tracked longer does
+    not start earlier than the others. Off (None) until a date is set."""
+    st = get_settings(session)
+    try:
+        return dt.date.fromisoformat(st.compare_from) if st.compare_from else None
+    except ValueError:
+        return None
 
 
 def open_positions(ctx: Context) -> dict[str, float]:

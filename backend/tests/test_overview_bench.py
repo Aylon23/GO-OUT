@@ -1,3 +1,4 @@
+import pytest
 import datetime as dt
 
 from app import services
@@ -45,3 +46,28 @@ def test_adjusted_price_is_rebuilt_from_closes_and_dividends():
     assert abs(adj.iloc[1] - 101.0 * 0.98) < 1e-9 and abs(adj.iloc[0] - 100.0 * 0.98) < 1e-9
     # no dividends: the adjusted price is the close, whatever was stored
     assert (adjusted_from_dividends(close, div * 0) == close).all()
+
+
+def test_every_portfolio_starts_on_the_same_day(session, fake):
+    services.bump_revision()
+    days = sorted(SPY)
+    for t in ("SPY", "QQQ", "SPMO", "AAPL", "MSFT"):
+        fake.frames[t] = frame([(d, SPY[d]) for d in days])
+    fake.frames["ILS=X"] = frame([(d, 3.6) for d in days])
+    session.add(Portfolio(id=2, name="Old"))
+    session.add(Portfolio(id=3, name="New"))
+    session.add(Transaction(portfolio_id=2, date=dt.date(2026, 10, 29), type="BUY", ticker="AAPL", quantity=1, price=750, currency="USD"))
+    session.add(Transaction(portfolio_id=3, date=dt.date(2026, 11, 3), type="BUY", ticker="MSFT", quantity=1, price=754.35, currency="USD"))
+    session.commit()
+    o = overview_payload(session, "MAX")  # no date set: each from its own first trade
+    rows = {r["name"]: r for r in o["rows"] if not r["empty"]}
+    assert rows["Old"]["period_start"] == "2026-10-29" and rows["New"]["period_start"] == "2026-11-03"
+    st = services.get_settings(session)
+    st.compare_from = "2026-11-10"
+    session.add(st)
+    session.commit()
+    services.bump_revision()
+    o = overview_payload(session, "MAX")
+    rows = {r["name"]: r for r in o["rows"] if not r["empty"]}
+    assert {r["period_start"] for r in rows.values()} == {"2026-11-10"} and o["since"] == "2026-11-10"
+    assert rows["Old"]["since_spy"] == pytest.approx(SPY["2026-11-20"] / SPY["2026-11-10"] - 1)

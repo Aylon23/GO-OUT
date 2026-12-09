@@ -155,6 +155,7 @@ class Settings(SQLModel, table=True):
     id: int = Field(default=1, primary_key=True)
     base_currency: str = "USD"
     benchmarks: str = "SPY,QQQ"  # comma separated
+    compare_from: str = ""  # ISO date every chart starts from (one common start); empty = each from its own first trade
     risk_free: float = 0.04
     theme: str = "system"
     auto_dividends: bool = True

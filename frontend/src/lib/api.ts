@@ -131,6 +131,7 @@ export interface TelegramStatus { configured: boolean; paired: boolean; pair_cod
 export interface Settings {
   memo_language?: "he" | "en";
   market_summary?: boolean;
+  compare_from?: string;
   base_currency: Ccy; benchmarks: string[]; risk_free: number; theme: "light" | "dark" | "system"; auto_dividends: boolean;
   anthropic_key_set?: boolean; anthropic_key_hint?: string; anthropic_key?: string; allow_short_hedges?: boolean;
 }

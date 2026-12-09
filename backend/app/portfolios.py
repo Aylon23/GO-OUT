@@ -132,8 +132,9 @@ def overview_payload(session: Session, code: str = "1Y") -> dict:
     """Every portfolio's REAL time-weighted return over the range (or since it was added, if
     later), next to SPY/QQQ over exactly the same days. No simulation."""
     from .engine.returns import base_index, range_start, rebased, twr
-    from .services import Context
+    from .services import Context, compare_floor
 
+    floor = compare_floor(session)
     rows = []
     chart: dict[str, pd.Series] = {}
     base = None
@@ -152,6 +153,8 @@ def overview_payload(session: Session, code: str = "1Y") -> dict:
         s = ctx.series
         e = len(s.dates) - 1
         start = range_start(code, s.dates[e], s.dates[0])
+        if floor:
+            start = max(start, floor)  # one common start for every portfolio
         first_trade = min(t.date for t in ctx.txs)
         b = max(base_index(s.dates, start), base_index(s.dates, first_trade))  # same days for portfolio and S&P
         cost = cost_summary(ctx)
@@ -160,7 +163,7 @@ def overview_payload(session: Session, code: str = "1Y") -> dict:
         bp = ctx.bench_prices()
         bench = {k: float(v.iloc[e] / v.iloc[b] - 1) if v.iloc[b] > 0 else None for k, v in bp.items()}
         # since tracking began, over exactly the same days as the S&P 500
-        b0 = min(base_index(s.dates, first_trade), e)
+        b0 = min(base_index(s.dates, max(first_trade, floor) if floor else first_trade), e)
         spy = bp.get("SPY")
         since_ret = twr(s.ret, b0, e)
         since_spy = float(spy.iloc[e] / spy.iloc[b0] - 1) if spy is not None and spy.iloc[b0] > 0 else None
